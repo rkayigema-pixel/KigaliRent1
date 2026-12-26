@@ -1,0 +1,41 @@
+ // SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract KigaliRent {
+    struct Payment {
+        address tenant;
+        address landlord;
+        uint256 amount;
+        uint256 timestamp;
+    }
+
+    Payment[] public payments;
+
+    event RentPaid(
+        address indexed tenant,
+        address indexed landlord,
+        uint256 amount
+    );
+
+    function payRent(address payable landlord) public payable {
+        require(msg.value > 0, "Enter rent amount");
+        require(landlord != address(0), "Invalid landlord");
+        require(landlord != msg.sender, "Cannot pay yourself");
+
+        payments.push(Payment(
+            msg.sender,
+            landlord,
+            msg.value,
+            block.timestamp
+        ));
+
+        (bool success, ) = landlord.call{value: msg.value}("");
+        require(success, "Payment failed");
+
+        emit RentPaid(msg.sender, landlord, msg.value);
+    }
+
+    function getPaymentCount() public view returns (uint256) {
+        return payments.length;
+    }
+}
